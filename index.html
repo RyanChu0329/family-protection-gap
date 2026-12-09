@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#EDF4FB" />
+  <title>家庭保障缺口自我檢測</title>
+
+  <!-- LINE LIFF SDK (在 LINE 內開啟時自動讀取使用者名稱) -->
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+  <!-- Google Fonts: Noto Sans TC & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            nordic: {
+              bg: '#EDF4FB',
+              card: '#FFFFFF',
+              surface: '#E2EEF9',
+              border: '#CFE0F0',
+              ink: '#1E2E3E',
+              muted: '#546B82',
+              subtle: '#7B93AB'
+            },
+            skyaccent: {
+              DEFAULT: '#4A82B5',
+              dark: '#386A98',
+              soft: '#E1EFFB',
+              border: '#BDD7EE'
+            },
+            morandi: {
+              DEFAULT: '#6B8E78',
+              dark: '#557461',
+              soft: '#EEF3F0',
+              border: '#C8D9CE'
+            },
+            coral: {
+              DEFAULT: '#E07A5F',
+              dark: '#C76247',
+              soft: '#FDF1ED',
+              border: '#F3C7BA'
+            }
+          },
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', '"PingFang TC"', '"Microsoft JhengHei"', 'sans-serif']
+          },
+          boxShadow: {
+            'nordic': '0 4px 20px -4px rgba(30, 46, 62, 0.07), 0 1px 3px rgba(30, 46, 62, 0.04)',
+            'nordic-lg': '0 12px 32px -8px rgba(30, 46, 62, 0.13), 0 2px 6px rgba(30, 46, 62, 0.05)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    html {
+      background-color: #DCEAF6;
+      -webkit-tap-highlight-color: transparent;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+      color: #1E2E3E;
+      background-color: #DCEAF6;
+      margin: 0;
+      padding: 0;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Remove native number input spinners */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Smooth progress bar transition */
+    .bar-fill {
+      transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1), background-color 280ms ease;
+    }
+
+    /* Clean native select styling */
+    .nordic-select {
+      cursor: pointer;
+    }
+
+    /* Modal animation */
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+    .modal-enter {
+      animation: slideUp 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Toast animation */
+    @keyframes fadeSlide {
+      0% { opacity: 0; transform: translate(-50%, 10px); }
+      100% { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-show {
+      animation: fadeSlide 220ms ease forwards;
+    }
+
+    .pb-safe {
+      padding-bottom: calc(1.5rem + var(--safe-bottom));
+    }
+  </style>
+</head>
+<body>
+  <!-- Mobile-first App Shell (max-width 480px centered) -->
+  <div class="max-w-[480px] mx-auto min-h-screen bg-nordic-bg shadow-nordic-lg flex flex-col relative">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-nordic-bg/92 backdrop-blur-md border-b border-nordic-border px-5 py-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-skyaccent text-white flex items-center justify-center shrink-0 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 id="pageTitleHeading" class="text-[15px] font-bold tracking-tight text-nordic-ink truncate">
+              您的家庭保障缺口自我檢測
+            </h1>
+          </div>
+        </div>
+        <button
+          id="btnReset"
+          type="button"
+          title="重設範例數值"
+          class="text-[11px] font-medium text-nordic-muted hover:text-nordic-ink bg-white border border-nordic-border rounded-lg px-2.5 py-1.5 shrink-0 transition active:scale-95"
+        >
+          重設
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 px-4 pt-4 pb-8 space-y-4">
+
+      <!-- Intro Banner -->
+      <section class="bg-white rounded-2xl border border-nordic-border p-4 shadow-nordic">
+        <div class="flex items-start gap-3">
+          <div class="w-1.5 self-stretch rounded-full bg-skyaccent shrink-0"></div>
+          <div class="space-y-1">
+            <p class="text-[13px] font-semibold text-nordic-ink">
+              3 分鐘快速盤點
+            </p>
+            <p class="text-[12px] leading-relaxed text-nordic-muted">
+              依序填入家庭現況與現有保單額度，下方將即時計算四大核心風險缺口；
+              <span class="inline-flex items-center gap-1 font-medium text-morandi">
+                <span class="w-2 h-2 rounded-full bg-morandi inline-block"></span>莫蘭迪綠
+              </span>
+              代表安全達標，
+              <span class="inline-flex items-center gap-1 font-medium text-coral">
+                <span class="w-2 h-2 rounded-full bg-coral inline-block"></span>珊瑚橘
+              </span>
+              代表風險缺口。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================== -->
+      <!-- 區塊一：生活與期待 -->
+      <!-- ================================================== -->
+      <section class="bg-white rounded-2xl border border-nordic-border p-4 sm:p-5 shadow-nordic space-y-4">
+        <div class="flex items-center justify-between border-b border-nordic-border/80 pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-skyaccent-soft text-skyaccent text-xs font-bold tabular-nums">01</span>
+            <div>
+              <h2 class="text-[15px] font-bold text-nordic-ink">生活與期待</h2>
+              <p class="text-[11px] text-nordic-muted">輸入家庭收支現況與醫療照護標準</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-semibold text-skyaccent bg-skyaccent-soft border border-skyaccent-border px-2.5 py-0.5 rounded-md">應備基礎</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <!-- 個人年收入（萬） -->
+          <div class="space-y-1.5">
+            <label for="annualIncome" class="block text-[12px] font-semibold text-nordic-ink">
+              個人年收入
+            </label>
+            <div class="relative">
+              <input
+                id="annualIncome"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="1"
+                value="80"
+                placeholder="0"
+                class="w-full h-11 rounded-xl bg-nordic-bg border border-nordic-border pl-3.5 pr-9 text-[15px] font-semibold text-nordic-ink tabular-nums focus:outline-none focus:bg-white focus:border-morandi focus:ring-2 focus:ring-morandi/20 transition"
+              />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-nordic-muted pointer-events-none">萬</span>
+            </div>
+          </div>
+
+          <!-- 家庭每月固定開銷（萬） -->
+          <div class="space-y-1.5">
+            <label for="monthlyExpense" class="block text-[12px] font-semibold text-nordic-ink">
+              家庭每月固定開銷
+            </label>
+            <div class="relative">
+              <input
+                id="monthlyExpense"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.5"
+                value="5"
+                placeholder="0"
+                class="w-full h-11 rounded-xl bg-nordic-bg border border-nordic-border pl-3.5 pr-9 text-[15px] font-semibold text-nordic-ink tabular-nums focus:outline-none focus:bg-white focus:border-morandi focus:ring-2 focus:ring-morandi/20 transition"
+              />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-nordic-muted pointer-events-none">萬</span>
+            </div>
+          </div>
+
+          <!-- 長照看護費（萬/月） -->
+          <div class="space-y-1.5">
+            <label for="monthlyCareNeed" class="block text-[12px] font-semibold text-nordic-ink">
+              長照看護費
+            </label>
+            <div class="relative">
+              <input
+                id="monthlyCareNeed"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.5"
+                value="4"
+                placeholder="0"
+                class="w-full h-11 rounded-xl bg-nordic-bg border border-nordic-border pl-3.5 pr-12 text-[15px] font-semibold text-nordic-ink tabular-nums focus:outline-none focus:bg-white focus:border-morandi focus:ring-2 focus:ring-morandi/20 transition"
+              />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-nordic-muted pointer-events-none">萬/月</span>
+            </div>
+          </div>
+
+          <!-- 家庭責任預留年數（年） -->
+          <div class="space-y-1.5">
+            <label for="responsibilityYears" class="block text-[12px] font-semibold text-nordic-ink">
+              家庭責任預留年數
+            </label>
+            <div class="relative">
+              <input
+                id="responsibilityYears"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                step="1"
+                value="10"
+                placeholder="0"
+                class="w-full h-11 rounded-xl bg-nordic-bg border border-nordic-border pl-3.5 pr-9 text-[15px] font-semibold text-nordic-ink tabular-nums focus:outline-none focus:bg-white focus:border-morandi focus:ring-2 focus:ring-morandi/20 transition"
+              />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-nordic-muted pointer-events-none">年</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 住院品質期待下拉選單 -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="hospitalQuality" class="block text-[12px] font-semibold text-nordic-ink">
+              住院品質期待
+            </label>
+            <span id="hospitalHintBadge" class="text-[11px] font-medium text-skyaccent bg-skyaccent-soft px-2 py-0.5 rounded-md tabular-nums">
+              建議雜費 30 萬
+            </span>
+          </div>
+          <select
+            id="hospitalQuality"
+            class="nordic-select w-full h-11 rounded-xl bg-nordic-bg border border-nordic-border px-3.5 py-0 text-[13.5px] leading-[42px] font-semibold text-nordic-ink focus:outline-none focus:bg-white focus:border-morandi focus:ring-2 focus:ring-morandi/20 transition cursor-pointer"
+          >
+            <option value="30" selected>單人房＋自費標靶與醫材（建議雜費 30 萬）</option>
+            <option value="15">雙人房＋部分補貼（建議雜費 15 萬）</option>
+          </select>
+        </div>
+
+        <!-- 應備基礎計算方式說明 -->
+        <div class="rounded-xl bg-nordic-bg border border-nordic-border p-3.5 space-y-2">
+          <div class="flex items-center gap-1.5 text-[12px] font-bold text-skyaccent">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span>「應備基礎」是怎麼計算來的？</span>
+          </div>
+          <ul class="space-y-1.5 text-[11.5px] leading-relaxed text-nordic-muted">
+            <li class="flex items-start gap-1.5">
+              <span class="text-skyaccent font-bold">•</span>
+              <span><strong class="text-nordic-ink">壽險＋意外應備</strong> ＝ 家庭每月固定開銷 × 12 個月 × 責任預留年數（留給家人度過經濟責任期的生活費）</span>
+            </li>
+            <li class="flex items-start gap-1.5">
+              <span class="text-skyaccent font-bold">•</span>
+              <span><strong class="text-nordic-ink">失能／長照月扶助應備</strong> ＝ 長照看護費 ＋ 家庭每月固定開銷（同時支應長期照護與家庭日常支出）</span>
+            </li>
+            <li class="flex items-start gap-1.5">
+              <span class="text-skyaccent font-bold">•</span>
+              <span><strong class="text-nordic-ink">實支實付雜費應備</strong> ＝ 依住院品質期待帶入（單人房＋自費標靶與醫材 <strong class="text-nordic-ink">30 萬</strong>；雙人房＋部分補貼 <strong class="text-nordic-ink">15 萬</strong>）</span>
+            </li>
+            <li class="flex items-start gap-1.5">
+              <span class="text-skyaccent font-bold">•</span>
+              <span><strong class="text-nordic-ink">重大傷病／癌症一次金應備</strong> ＝ 個人年收入 × 1.5 倍（預留約 1.5 年安心治療與休養的收入替代金）</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ================================================== -->
+      <!-- 區塊二：保單已備額度 -->
+      <!-- ================================================== -->
+      <section class="bg-white rounded-2xl border border-nordic-border p-4 sm:p-5 shadow-nordic space-y-4">
+        <div class="flex items-center justify-between border-b border-nordic-border/80 pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-skyaccent-soft text-skyaccent text-xs font-bold tabular-nums">02</span>
+            <div>
+              <h2 class="text-[15px] font-bold text-nordic-ink">保單已備額度</h2>
+              <p class="text-[11px] text-nordic-muted">填入目前手邊保單（含團險）已有的保障</p>
+            </div>
+          </div>
+          <button
+            id="btnClearExisting"
+            type="button"
+            class="text-[11px] font-medium text-nordic-muted hover:text-coral transition"
+          >
+            清空此區
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <!-- 壽險＋意外身故（萬） -->
+          <div class="space-y-1.5">
+            <label for="curLife" class="block text-[12px] font-semibold text-nordic-ink">
+              壽險＋意外身故
+            </label>
+            <div class="relative">
+              <input
+                id="curLife"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="10"
+                value="300"
+                placeholder="0"
+                class="w-full h-11 rounded-xl bg-nordic-bg border border-nordic-border pl-3.5 pr-9 text-[15px] font-semibold text-nordic-ink tabular-nums focus:outline-none focus:bg-white focus:border-morandi focus:ring-2 focus:ring-morandi/20 transition"
+              />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-nordic-muted pointer-events-none">萬</span>
+            </div>
+          </div>
+
+          <!-- 失能／長照月扶助（萬） -->
+          <div class="space-y-1.5">
+            <label for="curDisability" class="block text-[12px] font-semibold text-nordic-ink">
+              失能／長照月扶助
+            </label>
+            <div class="relative">
+              <input
+                id="curDisability"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="0.5"
+                value="3"
+                placeholder="0"
+                class="w-full h-11 rounded-xl bg-nordic-bg border border-nordic-border pl-3.5 pr-12 text-[15px] font-semibold text-nordic-ink tabular-nums focus:outline-none focus:bg-white focus:border-morandi focus:ring-2 focus:ring-morandi/20 transition"
+              />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-medium text-nordic-muted pointer-events-none">萬/月</span>
+            </div>
+          </div>
+
+          <!-- 實支實付雜費總額（萬） -->
+          <div class="space-y-1.5">
+            <label for="curMedical" class="block text-[12px] font-semibold text-nordic-ink">
+              實支實付雜費總額
+            </label>
+            <div class="relative">
+              <input
+                id="curMedical"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="5"
+                value="30"
+                placeholder="0"
+                class="w-full h-11 rounded-xl bg-nordic-bg border border-nordic-border pl-3.5 pr-9 text-[15px] font-semibold text-nordic-ink tabular-nums focus:outline-none focus:bg-white focus:border-morandi focus:ring-2 focus:ring-morandi/20 transition"
+              />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-nordic-muted pointer-events-none">萬</span>
+            </div>
+          </div>
+
+          <!-- 重大傷病／癌症一次金（萬） -->
+          <div class="space-y-1.5">
+            <label for="curCritical" class="block text-[12px] font-semibold text-nordic-ink">
+              重大傷病／癌症一次金
+            </label>
+            <div class="relative">
+              <input
+                id="curCritical"
+                type="number"
+                inputmode="decimal"
+                min="0"
+                step="10"
+                value="50"
+                placeholder="0"
+                class="w-full h-11 rounded-xl bg-nordic-bg border border-nordic-border pl-3.5 pr-9 text-[15px] font-semibold text-nordic-ink tabular-nums focus:outline-none focus:bg-white focus:border-morandi focus:ring-2 focus:ring-morandi/20 transition"
+              />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-nordic-muted pointer-events-none">萬</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================== -->
+      <!-- 區塊三：即時計算與視覺化結果 -->
+      <!-- ================================================== -->
+      <section id="resultSection" class="space-y-4">
+
+        <!-- Section Heading -->
+        <div class="flex items-center justify-between px-1 pt-1">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-skyaccent text-white text-xs font-bold tabular-nums">03</span>
+            <h2 class="text-[15px] font-bold text-nordic-ink">即時保障健診結果</h2>
+          </div>
+          <span id="overallSummaryBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-coral-soft text-coral border border-coral-border tabular-nums">
+            1 項達標・3 項缺口
+          </span>
+        </div>
+
+        <!-- 四大保障橫向進度條對比卡片 -->
+        <div class="bg-white rounded-2xl border border-nordic-border p-4 sm:p-5 shadow-nordic space-y-5">
+          <div class="flex items-center justify-between border-b border-nordic-border/80 pb-3">
+            <h3 class="text-[14px] font-bold text-nordic-ink">四大核心保障：已備 vs 應備</h3>
+            <div class="flex items-center gap-3 text-[11px] text-nordic-muted">
+              <span class="inline-flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-morandi"></span>達標
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="w-2 h-2 rounded-full bg-coral"></span>缺口
+              </span>
+            </div>
+          </div>
+
+          <div id="gapBarsContainer" class="space-y-5">
+            <!-- Dynamically rendered 4 horizontal progress bars -->
+          </div>
+        </div>
+
+        <!-- 底部：正哥的動態診斷提醒 -->
+        <div class="bg-white rounded-2xl border border-nordic-border p-4 sm:p-5 shadow-nordic relative overflow-hidden">
+          <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-skyaccent via-morandi to-coral/70"></div>
+          <div class="flex items-center gap-3 mb-3 pt-1">
+            <div class="w-10 h-10 rounded-full bg-skyaccent-soft border border-skyaccent-border flex items-center justify-center text-skyaccent font-bold text-[15px] shrink-0">
+              正
+            </div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-[14px] font-bold text-nordic-ink">正哥的即時診斷提醒</h3>
+              <span class="text-[10px] font-semibold text-skyaccent bg-skyaccent-soft px-2 py-0.5 rounded-full">上勤理財顧問</span>
+            </div>
+          </div>
+
+          <div id="advisorMessage" class="text-[13px] leading-[1.75] text-nordic-ink bg-nordic-bg/90 border border-nordic-border/70 rounded-xl p-3.5 space-y-2">
+            <!-- Dynamic diagnosis text -->
+          </div>
+        </div>
+
+        <!-- CTA Button -->
+        <div class="pt-1 pb-safe space-y-3">
+          <button
+            id="btnBookReview"
+            type="button"
+            class="w-full py-3.5 px-5 rounded-2xl bg-morandi hover:bg-morandi-dark active:scale-[0.985] text-white font-bold text-[15px] shadow-nordic-lg flex items-center justify-center gap-2.5 transition"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>儲存／截圖檢測結果</span>
+          </button>
+
+          <!-- 按下「儲存／截圖檢測結果」後才顯示的預約區塊 -->
+          <div id="postSaveBookingBox" class="hidden modal-enter bg-white rounded-2xl border border-skyaccent-border p-4 shadow-nordic space-y-2.5">
+            <div class="flex items-center gap-2 text-[12.5px] font-semibold text-nordic-ink">
+              <span class="w-2 h-2 rounded-full bg-morandi shrink-0"></span>
+              <span>已為您準備好檢測結果圖卡，歡迎進一步安排一對一檢視</span>
+            </div>
+            <button
+              id="btnPageBooking"
+              type="button"
+              class="w-full py-3 px-4 rounded-xl bg-[#06C755] hover:bg-[#05b34c] active:scale-[0.985] text-white text-[14px] font-bold flex items-center justify-center gap-2 shadow-sm transition"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+              </svg>
+              <span>與正哥預約保單健診</span>
+            </button>
+          </div>
+
+          <p class="text-center text-[11px] text-nordic-subtle pt-0.5">
+            本試算結果僅供家庭保障規劃參考，實際理賠與費率依各保單條款為準
+          </p>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- ================================================== -->
+  <!-- 儲存 / 截圖結果與預約 Modal -->
+  <!-- ================================================== -->
+  <div id="reportModal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-nordic-ink/55 backdrop-blur-xs p-0 sm:p-4">
+    <div class="modal-enter w-full max-w-[460px] bg-nordic-bg rounded-t-3xl sm:rounded-3xl border border-nordic-border shadow-nordic-lg max-h-[92vh] flex flex-col overflow-hidden">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 bg-white border-b border-nordic-border">
+        <div>
+          <h3 class="text-[15px] font-bold text-nordic-ink">檢測結果圖卡已產生</h3>
+          <p class="text-[11px] text-nordic-muted">可長按圖片儲存、下載圖卡，並與正哥預約保單健診</p>
+        </div>
+        <button id="btnCloseModal" type="button" aria-label="關閉" class="w-8 h-8 rounded-full bg-nordic-surface hover:bg-nordic-border/60 flex items-center justify-center text-nordic-muted transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Preview Canvas Image -->
+      <div class="p-4 overflow-y-auto space-y-3">
+        <div class="bg-white rounded-2xl border border-nordic-border p-2 shadow-sm">
+          <img id="reportImagePreview" alt="家庭保障缺口自我檢測結果圖卡" class="w-full h-auto rounded-xl block" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="btnDownloadImage"
+            type="button"
+            class="py-3 px-3 rounded-xl bg-morandi hover:bg-morandi-dark text-white text-[13px] font-bold flex items-center justify-center gap-1.5 transition active:scale-95"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            下載結果圖片
+          </button>
+
+          <button
+            id="btnCopySummary"
+            type="button"
+            class="py-3 px-3 rounded-xl bg-white hover:bg-nordic-surface text-nordic-ink border border-nordic-border text-[13px] font-bold flex items-center justify-center gap-1.5 transition active:scale-95"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            複製文字摘要
+          </button>
+        </div>
+
+        <button
+          id="btnConfirmLineBooking"
+          type="button"
+          class="w-full py-3 px-4 rounded-xl bg-[#06C755] hover:bg-[#05b34c] text-white text-[13.5px] font-bold flex items-center justify-center gap-2 shadow-sm transition active:scale-[0.985]"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/>
+          </svg>
+          與正哥預約保單健診
+        </button>
+
+        <p class="text-[11px] text-center text-nordic-subtle pb-1">
+          在 LINE 內開啟時，也可直接長按上方圖卡儲存至相簿再傳送給正哥
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] hidden bg-nordic-ink text-white text-[12.5px] font-medium px-4 py-2.5 rounded-full shadow-nordic-lg whitespace-nowrap">
+  </div>
+
+  <!-- Hidden Offscreen Canvas for High-Res Report Card Export -->
+  <canvas id="exportCanvas" class="hidden"></canvas>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================================
+      // LINE LIFF 與官方帳號設定
+      // ==========================================================
+      const LIFF_ID = ''; // 部署至 LINE Developers 後填入您的 LIFF ID
+      const LINE_OA_ID = '@801rmysg';
+
+      // ==========================================================
+      // Default values & DOM references
+      // ==========================================================
+      const DEFAULTS = {
+        annualIncome: 80,
+        monthlyExpense: 5,
+        responsibilityYears: 10,
+        monthlyCareNeed: 4,
+        hospitalQuality: '30',
+        curLife: 300,
+        curDisability: 3,
+        curMedical: 30,
+        curCritical: 50
+      };
+
+      const COLORS = {
+        green: '#6B8E78',
+        greenSoft: '#EEF3F0',
+        greenBorder: '#C8D9CE',
+        orange: '#E07A5F',
+        orangeSoft: '#FDF1ED',
+        orangeBorder: '#F3C7BA',
+        blue: '#4A82B5',
+        ink: '#1E2E3E',
+        muted: '#546B82',
+        bg: '#EDF4FB',
+        border: '#CFE0F0',
+        track: '#E2EEF9'
+      };
+
+      const els = {
+        pageTitleHeading: document.getElementById('pageTitleHeading'),
+        annualIncome: document.getElementById('annualIncome'),
+        monthlyExpense: document.getElementById('monthlyExpense'),
+        responsibilityYears: document.getElementById('responsibilityYears'),
+        monthlyCareNeed: document.getElementById('monthlyCareNeed'),
+        hospitalQuality: document.getElementById('hospitalQuality'),
+        hospitalHintBadge: document.getElementById('hospitalHintBadge'),
+
+        curLife: document.getElementById('curLife'),
+        curDisability: document.getElementById('curDisability'),
+        curMedical: document.getElementById('curMedical'),
+        curCritical: document.getElementById('curCritical'),
+
+        overallSummaryBadge: document.getElementById('overallSummaryBadge'),
+        gapBarsContainer: document.getElementById('gapBarsContainer'),
+        advisorMessage: document.getElementById('advisorMessage'),
+
+        btnReset: document.getElementById('btnReset'),
+        btnClearExisting: document.getElementById('btnClearExisting'),
+        btnBookReview: document.getElementById('btnBookReview'),
+        postSaveBookingBox: document.getElementById('postSaveBookingBox'),
+        btnPageBooking: document.getElementById('btnPageBooking'),
+
+        reportModal: document.getElementById('reportModal'),
+        btnCloseModal: document.getElementById('btnCloseModal'),
+        reportImagePreview: document.getElementById('reportImagePreview'),
+        btnDownloadImage: document.getElementById('btnDownloadImage'),
+        btnCopySummary: document.getElementById('btnCopySummary'),
+        btnConfirmLineBooking: document.getElementById('btnConfirmLineBooking'),
+        exportCanvas: document.getElementById('exportCanvas'),
+        toast: document.getElementById('toast')
+      };
+
+      let lineUserName = '';
+      let latestState = null;
+      let toastTimer = null;
+
+      // ==========================================================
+      // LINE LIFF 使用者名稱初始化
+      // ==========================================================
+      function applyUserDisplayName(name) {
+        const cleaned = (name || '').trim();
+        lineUserName = cleaned;
+        if (cleaned) {
+          els.pageTitleHeading.textContent = `${cleaned} 家庭保障缺口自我檢測`;
+          document.title = `${cleaned} 家庭保障缺口自我檢測`;
+        } else {
+          els.pageTitleHeading.textContent = '您的家庭保障缺口自我檢測';
+          document.title = '您的家庭保障缺口自我檢測';
+        }
+      }
+
+      async function initLineProfile() {
+        // 支援網址參數預覽（例：?name=王小明），方便在非 LINE 環境測試效果
+        const params = new URLSearchParams(window.location.search);
+        const previewName = params.get('name');
+        if (previewName) {
+          applyUserDisplayName(previewName);
+        }
+
+        if (!window.liff || !LIFF_ID) return;
+        try {
+          await window.liff.init({ liffId: LIFF_ID });
+          if (window.liff.isLoggedIn()) {
+            const profile = await window.liff.getProfile();
+            if (profile && profile.displayName) {
+              applyUserDisplayName(profile.displayName);
+            }
+          }
+        } catch (err) {
+          // 在非 LINE 環境或未啟用 LIFF 時靜默降級
+        }
+      }
+
+      // ==========================================================
+      // Helpers
+      // ==========================================================
+      function parseNum(inputEl) {
+        const val = parseFloat(inputEl.value);
+        return Number.isFinite(val) && val >= 0 ? val : 0;
+      }
+
+      function fmtNum(val) {
+        if (!Number.isFinite(val)) return '0';
+        const rounded = Math.round(val * 10) / 10;
+        return Number.isInteger(rounded) ? rounded.toLocaleString('zh-TW') : rounded.toLocaleString('zh-TW', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      }
+
+      function showToast(msg) {
+        if (toastTimer) clearTimeout(toastTimer);
+        els.toast.textContent = msg;
+        els.toast.classList.remove('hidden');
+        els.toast.classList.remove('toast-show');
+        void els.toast.offsetWidth;
+        els.toast.classList.add('toast-show');
+        toastTimer = setTimeout(() => {
+          els.toast.classList.add('hidden');
+        }, 2800);
+      }
+
+      // ==========================================================
+      // Core Calculation
+      // ==========================================================
+      function computeState() {
+        const annualIncome = parseNum(els.annualIncome);
+        const monthlyExpense = parseNum(els.monthlyExpense);
+        const responsibilityYears = parseNum(els.responsibilityYears);
+        const monthlyCareNeed = parseNum(els.monthlyCareNeed);
+        const hospitalNeed = parseFloat(els.hospitalQuality.value) || 30;
+        const hospitalLabel = hospitalNeed === 30
+          ? '單人房＋自費標靶與醫材'
+          : '雙人房＋部分補貼';
+
+        const curLife = parseNum(els.curLife);
+        const curDisability = parseNum(els.curDisability);
+        const curMedical = parseNum(els.curMedical);
+        const curCritical = parseNum(els.curCritical);
+
+        // Required protection formulas (per specification)
+        const reqLife = monthlyExpense * 12 * responsibilityYears;
+        const reqDisability = monthlyCareNeed + monthlyExpense;
+        const reqMedical = hospitalNeed;
+        const reqCritical = annualIncome * 1.5;
+
+        const items = [
+          {
+            key: 'life',
+            title: '壽險＋意外身故',
+            formulaHint: `計算：月開銷 ${fmtNum(monthlyExpense)} 萬 × 12 月 × ${fmtNum(responsibilityYears)} 年 ＝ ${fmtNum(reqLife)} 萬`,
+            unit: '萬',
+            current: curLife,
+            required: reqLife
+          },
+          {
+            key: 'disability',
+            title: '失能／長照月扶助',
+            formulaHint: `計算：長照看護費 ${fmtNum(monthlyCareNeed)} 萬 ＋ 月開銷 ${fmtNum(monthlyExpense)} 萬 ＝ ${fmtNum(reqDisability)} 萬/月`,
+            unit: '萬/月',
+            current: curDisability,
+            required: reqDisability
+          },
+          {
+            key: 'medical',
+            title: '實支實付雜費總額',
+            formulaHint: `計算：依「${hospitalLabel}」帶入 ＝ ${fmtNum(reqMedical)} 萬`,
+            unit: '萬',
+            current: curMedical,
+            required: reqMedical
+          },
+          {
+            key: 'critical',
+            title: '重大傷病／癌症一次金',
+            formulaHint: `計算：年收入 ${fmtNum(annualIncome)} 萬 × 1.5 倍 ＝ ${fmtNum(reqCritical)} 萬`,
+            unit: '萬',
+            current: curCritical,
+            required: reqCritical
+          }
+        ].map((item) => {
+          const gap = Math.max(0, item.required - item.current);
+          const surplus = Math.max(0, item.current - item.required);
+          const isSafe = gap <= 0.0001;
+          const pct = item.required > 0
+            ? Math.min(100, (item.current / item.required) * 100)
+            : 100;
+          const rawPct = item.required > 0
+            ? Math.round((item.current / item.required) * 100)
+            : 100;
+          return { ...item, gap, surplus, isSafe, pct, rawPct };
+        });
+
+        const safeCount = items.filter((i) => i.isSafe).length;
+        const gapItems = items.filter((i) => !i.isSafe);
+
+        return {
+          annualIncome,
+          monthlyExpense,
+          responsibilityYears,
+          monthlyCareNeed,
+          hospitalNeed,
+          hospitalLabel,
+          items,
+          safeCount,
+          gapItems
+        };
+      }
+
+      // ==========================================================
+      // Dynamic Diagnosis Generator (正哥提醒：引導思考，不直接推銷)
+      // ==========================================================
+      function buildDiagnosisBlocks(state) {
+        if (state.gapItems.length === 0) {
+          return {
+            intro: '您目前的基礎防護相當完整，當突發風險來臨時，已經能夠穩穩守住自己與家人「不改變現有的生活」。',
+            subHeading: '當基本防護都已經到位，接下來或許可以開始思考另一個層面的財務問題：',
+            bullets: [
+              {
+                label: '退休金準備',
+                text: '未來不再靠勞力換取收入時，有沒有一條穩定、能支撐理想日常的退休現金流？'
+              },
+              {
+                label: '稅務規劃',
+                text: '隨著資產逐年累積，現有的配置工具是否能有效降低所得稅或未來潛在的稅務負擔？'
+              },
+              {
+                label: '資產傳承',
+                text: '辛苦打拚一輩子的成果，未來能不能依照您的意願，順利且無爭議地交到最想照顧的人手上？'
+              }
+            ],
+            closing: '守住現在之後，下一步就是把眼光放遠，讓未來的每一階段都同樣從容。'
+          };
+        }
+
+        const questionMap = {
+          life: {
+            label: '家庭責任與日常開銷',
+            text: `如果明天家庭的主要收入暫時停擺，手邊的預備金能支撐家人維持每月 ${fmtNum(state.monthlyExpense)} 萬的生活品質多久？`
+          },
+          disability: {
+            label: '長期照護與現金流',
+            text: `萬一因為意外或疾病需要長期照護，每個月持續流出的長照看護費與家庭固定開銷（合計約 ${fmtNum(state.monthlyCareNeed + state.monthlyExpense)} 萬），會不會讓家人被迫在「工作」與「照顧」之間做艱難取捨？`
+          },
+          medical: {
+            label: '醫療品質的選擇權',
+            text: `面對住院或需要新式自費醫材、標靶藥物時，您希望當下能專心挑選「最適合的治療」，還是得反覆擔心帳單金額？`
+          },
+          critical: {
+            label: '黃金治療期的收入緩衝',
+            text: `萬一身體發出警訊、需要停工休養一到兩年專心治療，除了醫療費之外，這段期間中斷的收入與家庭開銷，有沒有一筆緩衝金能先接住？`
+          }
+        };
+
+        const bullets = state.gapItems
+          .map((item) => questionMap[item.key])
+          .filter(Boolean);
+
+        return {
+          intro: '規劃保障的意義，從來不是為了多賺一筆，而是為了當風險突然來臨時，讓您和家人「不改變現有的生活」。',
+          subHeading: '不妨先停下來，替自己和家人想想以下幾個問題：',
+          bullets,
+          closing: '想清楚哪些生活底線是絕對不能妥協的，您就會知道該如何把每一份資源放在最安心的位置。'
+        };
+      }
+
+      function buildDiagnosisPlainText(state) {
+        const blocks = buildDiagnosisBlocks(state);
+        const parts = [blocks.intro, blocks.subHeading];
+        blocks.bullets.forEach((b) => {
+          parts.push(`• ${b.label}：${b.text}`);
+        });
+        parts.push(blocks.closing);
+        return parts;
+      }
+
+      // ==========================================================
+      // Render UI
+      // ==========================================================
+      function render() {
+        const state = computeState();
+        latestState = state;
+
+        // 1. Hospital quality hint badge
+        els.hospitalHintBadge.textContent = `建議雜費 ${state.hospitalNeed} 萬`;
+
+        // 2. Overall summary badge
+        if (state.gapItems.length === 0) {
+          els.overallSummaryBadge.textContent = '4 項全數達標';
+          els.overallSummaryBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-morandi-soft text-morandi border border-morandi-border tabular-nums';
+        } else {
+          els.overallSummaryBadge.textContent = `${state.safeCount} 項達標・${state.gapItems.length} 項可加強`;
+          els.overallSummaryBadge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-coral-soft text-coral border border-coral-border tabular-nums';
+        }
+
+        // 3. Four Horizontal Progress Bars
+        els.gapBarsContainer.innerHTML = state.items.map((item) => {
+          const barColorClass = item.isSafe ? 'bg-morandi' : 'bg-coral';
+          const badgeClass = item.isSafe
+            ? 'bg-morandi-soft text-morandi border-morandi-border'
+            : 'bg-coral-soft text-coral border-coral-border';
+          const badgeText = item.isSafe
+            ? (item.surplus > 0 ? `安全達標 (+${fmtNum(item.surplus)} ${item.unit})` : '安全達標')
+            : `風險缺口 ${fmtNum(item.gap)} ${item.unit}`;
+
+          return `
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-[13.5px] font-bold text-nordic-ink leading-tight">${item.title}</div>
+                  <div class="text-[11px] text-nordic-subtle mt-0.5 leading-snug">${item.formulaHint}</div>
+                </div>
+                <span class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full border tabular-nums ${badgeClass}">
+                  ${badgeText}
+                </span>
+              </div>
+
+              <!-- Horizontal Progress Bar -->
+              <div class="relative h-3 w-full rounded-full bg-nordic-surface overflow-hidden">
+                <div class="bar-fill h-full rounded-full ${barColorClass}" style="width: ${item.pct.toFixed(1)}%;"></div>
+              </div>
+
+              <!-- Values Comparison Row -->
+              <div class="flex items-center justify-between text-[11.5px] tabular-nums">
+                <span class="text-nordic-muted">
+                  已備 <strong class="text-nordic-ink font-semibold">${fmtNum(item.current)} ${item.unit}</strong>
+                  <span class="text-nordic-subtle ml-1">(${item.rawPct}%)</span>
+                </span>
+                <span class="text-nordic-muted">
+                  應備 <strong class="text-nordic-ink font-semibold">${fmtNum(item.required)} ${item.unit}</strong>
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // 4. Advisor dynamic reflective message
+        const blocks = buildDiagnosisBlocks(state);
+        const bulletHtml = blocks.bullets.map((b) => `
+          <li class="flex items-start gap-2">
+            <span class="text-skyaccent font-bold mt-0.5 shrink-0">•</span>
+            <span><strong class="text-nordic-ink">${b.label}：</strong>${b.text}</span>
+          </li>
+        `).join('');
+
+        els.advisorMessage.innerHTML = `
+          <p class="font-semibold text-nordic-ink">${blocks.intro}</p>
+          <p class="text-[12.5px] text-nordic-muted">${blocks.subHeading}</p>
+          <ul class="space-y-2 text-[12.5px] leading-relaxed text-nordic-ink/90">${bulletHtml}</ul>
+          <p class="text-[12.5px] text-nordic-muted pt-1 border-t border-nordic-border/70">${blocks.closing}</p>
+        `;
+      }
+
+      // ==========================================================
+      // Plain-text Summary (for LINE chat copy)
+      // ==========================================================
+      function buildTextSummary(state) {
+        const today = new Date();
+        const dateStr = `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, '0')}/${String(today.getDate()).padStart(2, '0')}`;
+        const headerLabel = lineUserName ? `${lineUserName} 家庭保障缺口自我檢測` : '家庭保障缺口自我檢測';
+
+        const lines = [
+          `【${headerLabel}】`,
+          `檢測日期：${dateStr}`,
+          `個人年收入：${fmtNum(state.annualIncome)} 萬`,
+          '──────────────',
+          '📊 四大保障健診結果：'
+        ];
+
+        state.items.forEach((item) => {
+          const status = item.isSafe
+            ? '✅ 安全達標'
+            : `⚠️ 缺口 ${fmtNum(item.gap)} ${item.unit}`;
+          lines.push(`• ${item.title}：已備 ${fmtNum(item.current)} / 應備 ${fmtNum(item.required)} ${item.unit} → ${status}`);
+        });
+
+        lines.push('──────────────');
+        lines.push('正哥您好，我想預約一對一保單健診，再麻煩與我聯繫！');
+        return lines.join('\n');
+      }
+
+      // ==========================================================
+      // High-Res Canvas Report Card Generator (Pure JS, zero deps)
+      // ==========================================================
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const lines = [];
+        let current = '';
+        for (const ch of text) {
+          const test = current + ch;
+          if (ctx.measureText(test).width > maxWidth && current.length > 0) {
+            lines.push(current);
+            current = ch;
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+        return lines;
+      }
+
+      function generateReportCardDataURL(state) {
+        const W = 900;
+        const pad = 48;
+        const contentW = W - pad * 2;
+        const fontFamily = '"Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+
+        // Prepare wrapped advisor lines first to determine canvas height dynamically
+        const canvas = els.exportCanvas;
+        const ctx = canvas.getContext('2d');
+        ctx.font = `400 22px ${fontFamily}`;
+        const diagLinesRaw = buildDiagnosisPlainText(state);
+        const wrappedDiag = [];
+        diagLinesRaw.forEach((seg) => {
+          wrapCanvasText(ctx, seg, contentW - 64).forEach((line) => wrappedDiag.push(line));
+        });
+        const displayDiag = wrappedDiag;
+
+        const cardBarsH = 486;
+        const diagBoxH = 92 + displayDiag.length * 34 + 28;
+        const H = 142 + cardBarsH + 24 + diagBoxH + 84;
+
+        canvas.width = W;
+        canvas.height = H;
+
+        // Background
+        ctx.fillStyle = COLORS.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        // Top Nordic blue accent bar
+        ctx.fillStyle = COLORS.blue;
+        ctx.fillRect(0, 0, W, 12);
+
+        // Header
+        const today = new Date();
+        const dateStr = `${today.getFullYear()}.${String(today.getMonth() + 1).padStart(2, '0')}.${String(today.getDate()).padStart(2, '0')}`;
+        const reportTitle = lineUserName
+          ? `${lineUserName} 家庭保障缺口檢測報告`
+          : '家庭保障缺口檢測報告';
+
+        ctx.fillStyle = COLORS.ink;
+        ctx.font = `700 32px ${fontFamily}`;
+        ctx.fillText(reportTitle, pad, 76);
+
+        const summaryBadgeText = state.gapItems.length === 0
+          ? '4 項核心保障全數達標'
+          : `${state.safeCount} 項達標・${state.gapItems.length} 項可加強`;
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = `500 20px ${fontFamily}`;
+        ctx.fillText(`檢測日期 ${dateStr}  •  年收入 ${fmtNum(state.annualIncome)} 萬  •  ${summaryBadgeText}`, pad, 112);
+
+        // Card 1: Four Horizontal Progress Bars
+        let y = 142;
+        drawRoundedRect(ctx, pad, y, contentW, cardBarsH, 24);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = COLORS.border;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.ink;
+        ctx.font = `700 24px ${fontFamily}`;
+        ctx.fillText('四大核心保障：已備 vs 應備', pad + 32, y + 48);
+
+        let itemY = y + 98;
+        state.items.forEach((item) => {
+          const color = item.isSafe ? COLORS.green : COLORS.orange;
+          const soft = item.isSafe ? COLORS.greenSoft : COLORS.orangeSoft;
+          const statusTxt = item.isSafe
+            ? '安全達標'
+            : `缺口 ${fmtNum(item.gap)} ${item.unit}`;
+
+          ctx.fillStyle = COLORS.ink;
+          ctx.font = `700 23px ${fontFamily}`;
+          ctx.fillText(item.title, pad + 32, itemY);
+
+          // Badge
+          ctx.font = `700 19px ${fontFamily}`;
+          const bTextW = ctx.measureText(statusTxt).width;
+          const bW = bTextW + 28;
+          const bX = pad + contentW - 32 - bW;
+          drawRoundedRect(ctx, bX, itemY - 24, bW, 34, 17);
+          ctx.fillStyle = soft;
+          ctx.fill();
+          ctx.fillStyle = color;
+          ctx.fillText(statusTxt, bX + 14, itemY - 1);
+
+          // Progress Track
+          const trackX = pad + 32;
+          const trackY = itemY + 14;
+          const trackW = contentW - 64;
+          const trackH = 18;
+          drawRoundedRect(ctx, trackX, trackY, trackW, trackH, 9);
+          ctx.fillStyle = COLORS.track;
+          ctx.fill();
+
+          // Progress Fill
+          const fillW = Math.max(item.pct > 0 ? 18 : 0, (trackW * item.pct) / 100);
+          if (fillW > 0) {
+            drawRoundedRect(ctx, trackX, trackY, fillW, trackH, 9);
+            ctx.fillStyle = color;
+            ctx.fill();
+          }
+
+          // Sub row
+          ctx.fillStyle = COLORS.muted;
+          ctx.font = `500 19px ${fontFamily}`;
+          ctx.fillText(`已備 ${fmtNum(item.current)} ${item.unit}（${item.rawPct}%）`, trackX, trackY + 42);
+
+          const reqStr = `應備 ${fmtNum(item.required)} ${item.unit}`;
+          const reqW = ctx.measureText(reqStr).width;
+          ctx.fillText(reqStr, trackX + trackW - reqW, trackY + 42);
+
+          itemY += 98;
+        });
+
+        // Card 2: 正哥診斷提醒
+        y += cardBarsH + 24;
+        drawRoundedRect(ctx, pad, y, contentW, diagBoxH, 24);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = COLORS.border;
+        ctx.stroke();
+
+        ctx.fillStyle = COLORS.blue;
+        ctx.font = `700 24px ${fontFamily}`;
+        ctx.fillText('正哥的即時診斷提醒', pad + 32, y + 48);
+
+        ctx.fillStyle = COLORS.ink;
+        ctx.font = `400 22px ${fontFamily}`;
+        let lineY = y + 90;
+        displayDiag.forEach((line) => {
+          ctx.fillText(line, pad + 32, lineY);
+          lineY += 34;
+        });
+
+        // Footer
+        ctx.fillStyle = COLORS.muted;
+        ctx.font = `500 18px ${fontFamily}`;
+        const footText = `上勤理財｜正哥  LINE ${LINE_OA_ID}  •  歡迎傳送此圖與正哥預約保單健診`;
+        const footW = ctx.measureText(footText).width;
+        ctx.fillText(footText, (W - footW) / 2, H - 30);
+
+        return canvas.toDataURL('image/png');
+      }
+
+      // ==========================================================
+      // Modal & Action Handlers
+      // ==========================================================
+      function openReportModal() {
+        if (!latestState) render();
+        const dataUrl = generateReportCardDataURL(latestState);
+        els.reportImagePreview.src = dataUrl;
+        els.postSaveBookingBox.classList.remove('hidden');
+        els.reportModal.classList.remove('hidden');
+        els.reportModal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeReportModal() {
+        els.reportModal.classList.add('hidden');
+        els.reportModal.classList.remove('flex');
+        document.body.style.overflow = '';
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (e) {
+          // Fallback below
+        }
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(textarea);
+        return ok;
+      }
+
+      // Bind live calculation events
+      const inputIds = [
+        'annualIncome',
+        'monthlyExpense',
+        'responsibilityYears',
+        'monthlyCareNeed',
+        'hospitalQuality',
+        'curLife',
+        'curDisability',
+        'curMedical',
+        'curCritical'
+      ];
+
+      inputIds.forEach((id) => {
+        const el = els[id];
+        el.addEventListener('input', render);
+        el.addEventListener('change', render);
+      });
+
+      // Reset to defaults
+      els.btnReset.addEventListener('click', () => {
+        Object.keys(DEFAULTS).forEach((key) => {
+          els[key].value = DEFAULTS[key];
+        });
+        els.postSaveBookingBox.classList.add('hidden');
+        render();
+        showToast('已恢復範例數值');
+      });
+
+      // Clear Section 2
+      els.btnClearExisting.addEventListener('click', () => {
+        els.curLife.value = 0;
+        els.curDisability.value = 0;
+        els.curMedical.value = 0;
+        els.curCritical.value = 0;
+        render();
+        showToast('已清空保單已備額度');
+      });
+
+      // Main CTA button
+      els.btnBookReview.addEventListener('click', openReportModal);
+      els.btnCloseModal.addEventListener('click', closeReportModal);
+      els.reportModal.addEventListener('click', (e) => {
+        if (e.target === els.reportModal) closeReportModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !els.reportModal.classList.contains('hidden')) {
+          closeReportModal();
+        }
+      });
+
+      // Download generated PNG report
+      els.btnDownloadImage.addEventListener('click', () => {
+        const dataUrl = els.reportImagePreview.src;
+        if (!dataUrl) return;
+        const a = document.createElement('a');
+        const today = new Date();
+        const stamp = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
+        a.href = dataUrl;
+        a.download = `上勤理財_家庭保障缺口檢測_${stamp}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('已下載健檢結果圖片');
+      });
+
+      // Copy summary text
+      els.btnCopySummary.addEventListener('click', async () => {
+        const text = buildTextSummary(latestState);
+        const ok = await copyText(text);
+        showToast(ok ? '已複製檢測結果摘要，可直接貼給正哥' : '複製失敗，請改用長按儲存圖片');
+      });
+
+      // Copy & LINE OA booking (@801rmysg)
+      async function handleLineBooking() {
+        const text = buildTextSummary(latestState);
+        await copyText(text);
+
+        const oaMessageUrl = `https://line.me/R/oaMessage/${LINE_OA_ID}/?${encodeURIComponent(text)}`;
+
+        // 1. 若從 LINE 聊天室內開啟 LIFF，優先直接送出訊息回聊天室
+        if (window.liff && typeof window.liff.isInClient === 'function' && window.liff.isInClient()) {
+          try {
+            await window.liff.sendMessages([{ type: 'text', text }]);
+            showToast('已將檢測結果傳送給正哥！');
+            setTimeout(() => {
+              if (window.liff && typeof window.liff.closeWindow === 'function') {
+                window.liff.closeWindow();
+              }
+            }, 1200);
+            return;
+          } catch (e) {
+            // 若無聊天室發送權限或從外部開啟，改跳轉至 LINE OA 預填訊息視窗
+            if (typeof window.liff.openWindow === 'function') {
+              window.liff.openWindow({ url: oaMessageUrl, external: false });
+              return;
+            }
+          }
+        }
+
+        // 2. 一般手機或電腦瀏覽器：複製文字並跳轉至正哥 LINE OA（自動預填檢測摘要）
+        showToast(`已複製結果，正在開啟正哥 LINE（${LINE_OA_ID}）…`);
+        window.open(oaMessageUrl, '_blank', 'noopener,noreferrer');
+      }
+
+      els.btnConfirmLineBooking.addEventListener('click', handleLineBooking);
+      els.btnPageBooking.addEventListener('click', handleLineBooking);
+
+      // Initial render & LINE LIFF profile init
+      render();
+      initLineProfile();
+    })();
+  </script>
+</body>
+</html>
