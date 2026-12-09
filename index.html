@@ -556,8 +556,12 @@
 
       <!-- Preview Canvas Image -->
       <div class="p-4 overflow-y-auto space-y-3">
-        <div class="bg-white rounded-2xl border border-nordic-border p-2 shadow-sm">
-          <img id="reportImagePreview" alt="家庭保障缺口自我檢測結果圖卡" class="w-full h-auto rounded-xl block" />
+        <div id="reportImageCard" class="bg-white rounded-2xl border border-nordic-border p-2 shadow-sm transition">
+          <img id="reportImagePreview" alt="家庭保障缺口自我檢測結果圖卡" style="-webkit-touch-callout: default; user-select: auto;" class="w-full h-auto rounded-xl block" />
+        </div>
+
+        <div id="lineSaveHint" class="hidden rounded-xl bg-skyaccent-soft border border-skyaccent-border px-3.5 py-2.5 text-[12px] leading-relaxed text-nordic-ink">
+          <strong class="text-skyaccent">小提醒：</strong>LINE 內建瀏覽器不支援一鍵跳出下載視窗，請直接<strong>長按上方圖卡 → 儲存圖片</strong>，或使用手機截圖保存！
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -678,7 +682,9 @@
 
         reportModal: document.getElementById('reportModal'),
         btnCloseModal: document.getElementById('btnCloseModal'),
+        reportImageCard: document.getElementById('reportImageCard'),
         reportImagePreview: document.getElementById('reportImagePreview'),
+        lineSaveHint: document.getElementById('lineSaveHint'),
         btnDownloadImage: document.getElementById('btnDownloadImage'),
         btnCopySummary: document.getElementById('btnCopySummary'),
         btnConfirmLineBooking: document.getElementById('btnConfirmLineBooking'),
@@ -1197,6 +1203,7 @@
         if (!latestState) render();
         const dataUrl = generateReportCardDataURL(latestState);
         els.reportImagePreview.src = dataUrl;
+        els.lineSaveHint.classList.add('hidden');
         els.postSaveBookingBox.classList.remove('hidden');
         els.reportModal.classList.remove('hidden');
         els.reportModal.classList.add('flex');
@@ -1285,19 +1292,107 @@
         }
       });
 
-      // Download generated PNG report
-      els.btnDownloadImage.addEventListener('click', () => {
+      // Helper: convert export canvas to PNG Blob
+      function getReportPngBlob() {
+        return new Promise((resolve) => {
+          if (els.exportCanvas && typeof els.exportCanvas.toBlob === 'function') {
+            els.exportCanvas.toBlob((blob) => {
+              if (blob) {
+                resolve(blob);
+                return;
+              }
+              resolve(dataUrlToBlob(els.reportImagePreview.src));
+            }, 'image/png');
+          } else {
+            resolve(dataUrlToBlob(els.reportImagePreview.src));
+          }
+        });
+      }
+
+      function dataUrlToBlob(dataUrl) {
+        const parts = dataUrl.split(',');
+        const mimeMatch = parts[0].match(/:(.*?);/);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+        const binary = atob(parts[1]);
+        const arr = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          arr[i] = binary.charCodeAt(i);
+        }
+        return new Blob([arr], { type: mime });
+      }
+
+      // Download / Save generated PNG report (Desktop Save-As / Mobile Share / LINE WebView fallback)
+      els.btnDownloadImage.addEventListener('click', async () => {
         const dataUrl = els.reportImagePreview.src;
         if (!dataUrl) return;
-        const a = document.createElement('a');
+
         const today = new Date();
         const stamp = `${today.getFullYear()}${String(today.getMonth() + 1).padStart(2, '0')}${String(today.getDate()).padStart(2, '0')}`;
-        a.href = dataUrl;
-        a.download = `上勤理財_家庭保障缺口檢測_${stamp}.png`;
+        const fileName = `家庭保障缺口檢測_${stamp}.png`;
+        const blob = await getReportPngBlob();
+        const isLineInApp = /Line\//i.test(navigator.userAgent) ||
+          (window.liff && typeof window.liff.isInClient === 'function' && window.liff.isInClient());
+
+        // 1. Desktop Chrome / Edge: 呼叫系統原生「另存新檔」視窗
+        if (!isLineInApp && typeof window.showSaveFilePicker === 'function') {
+          try {
+            const handle = await window.showSaveFilePicker({
+              suggestedName: fileName,
+              types: [{
+                description: 'PNG 圖片',
+                accept: { 'image/png': ['.png'] }
+              }]
+            });
+            const writable = await handle.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            showToast('已成功儲存檢測結果圖片！');
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+            // 若環境不允許 showSaveFilePicker，繼續往下一層降級
+          }
+        }
+
+        // 2. Mobile iOS / Android: 呼叫系統原生分享／儲存至相簿選單
+        if (navigator.share && navigator.canShare) {
+          try {
+            const file = new File([blob], fileName, { type: 'image/png' });
+            if (navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                files: [file],
+                title: '家庭保障缺口檢測報告'
+              });
+              showToast('已開啟系統儲存／分享選單');
+              return;
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        }
+
+        // 3. LINE 內建瀏覽器不支援上述 API 時：顯示長按儲存提示並高亮圖卡
+        if (isLineInApp) {
+          els.lineSaveHint.classList.remove('hidden');
+          els.reportImageCard.classList.add('ring-2', 'ring-skyaccent');
+          els.reportImageCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => {
+            els.reportImageCard.classList.remove('ring-2', 'ring-skyaccent');
+          }, 2200);
+          showToast('請長按上方圖卡儲存至相簿，或直接手機截圖');
+          return;
+        }
+
+        // 4. 一般瀏覽器備援：以 Blob URL 觸發下載
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        showToast('已下載健檢結果圖片');
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+        showToast('已開始下載圖片（請查看瀏覽器下載清單）');
       });
 
       // Copy summary text
